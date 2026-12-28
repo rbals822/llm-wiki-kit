@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -268,6 +269,15 @@ class RegisteredHooksTest(unittest.TestCase):
             self.assertNotEqual(g.get("matcher"), "Bash", "Windows 는 PowerShell 도구도 쓴다")
             for h in g["hooks"]:
                 self.assertTrue(h["command"].startswith('sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" '), h["command"])
+
+    def test_no_warning_when_compiled(self):
+        """새 파이썬은 잘못된 `\\` 를 경고하고, 나중 판에서는 오류로 바꾼다. 경고는 저장할 때마다 .hook.log 에 쌓인다."""
+        for folder in ("hooks", "scripts"):
+            for name in sorted(os.listdir(os.path.join(ROOT, folder))):
+                if name.endswith(".py"):
+                    with open(os.path.join(ROOT, folder, name), encoding="utf-8") as f, warnings.catch_warnings():
+                        warnings.simplefilter("error")
+                        compile(f.read(), name, "exec")
 
     def test_no_posix_only_calls_outside_oscompat(self):
         bad = []
