@@ -1,0 +1,14 @@
+{
+  "name": "llm-wiki-kit",
+  "owner": {
+    "name": "rbals822"
+  },
+  "description": "개인 LLM Wiki 도구",
+  "plugins": [
+    {
+      "name": "llm-wiki",
+      "source": "./",
+      "description": "대화에서 배운 것을 내 PC 의 개인 위키에 자동으로 쌓고 다시 찾아 쓴다"
+    }
+  ]
+}

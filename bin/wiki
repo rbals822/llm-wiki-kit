@@ -1,0 +1,10 @@
+#!/bin/sh
+# Role: 어디서나 부르는 위키 명령의 입구. 심링크로 불러도 진짜 위치를 따라가 도구를 찾는다
+# Dependencies: python3, scripts/wiki_cli.py
+f="$0"
+while [ -L "$f" ]; do
+  l=$(readlink "$f")
+  case "$l" in /*) f="$l" ;; *) f="$(dirname "$f")/$l" ;; esac
+done
+here=$(cd "$(dirname "$f")" && pwd)
+PYTHONDONTWRITEBYTECODE=1 exec python3 "$here/../scripts/wiki_cli.py" "$@"

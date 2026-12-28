@@ -1,0 +1,8 @@
+.DS_Store
+.obsidian/workspace*
+.obsidian/graph.json
+# 실행 기록·잠금·세션 상태. 검색어와 작업 내용이 들어 있어 이 PC 에만 둔다
+raw/inbox/.*
+# 다시 만들 수 있고 노트 하나만 늘어도 거의 전부 바뀐다
+wiki/_generated/recall-lex.json
+wiki/_generated/*.tmp*
