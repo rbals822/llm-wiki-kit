@@ -43,6 +43,7 @@ STRONG, FLOOR = 10, 6
 SYMPTOM_BONUS = 10      # 관측된 문구가 글자 그대로 맞으면 낱말 점수와 무관하게 강한 근거다
 DRAFT = 0.4             # 후보의 순위 점수에 곱한다. 그대로 두면 후보 3,600건에서 맞는 글이 66 → 48곳, 낮추면 63곳이었다
 EXTRA_QUERY = 0.25      # 여러 말에 걸린 항목을 조금 올린다. 크게 주면 어디에나 걸리는 넓은 주장이 이긴다
+BASE_ITEMS = 2500       # 문턱을 맞춘 때의 항목 수. 노트가 이보다 적어도 이만큼 있는 것으로 보고 희소도를 셈한다. 실제 수로 세면 새 위키에서는 어떤 낱말도 드물지 않아 모두 "없음" 이 된다
 PER_FILE = 3
 BUDGET = 2600
 WIDTHS = range(120, 39, -10)    # 제목 길이. 넘치면 줄인다. 경로는 자르지 않는다 — 잘린 경로로는 읽을 수 없다
@@ -228,7 +229,7 @@ def search(items, query):
             for w in words:
                 if w[:2] in heads:
                     post.setdefault(w, [[], []])[side].append(i)
-    hits, n_words = recall_text.match({"n": len(items), "post": dict(sorted(post.items()))}, text)
+    hits, n_words = recall_text.match({"n": max(len(items), BASE_ITEMS), "post": dict(sorted(post.items()))}, text)
     scores = {i: sum(a * b for a, b in got.values()) for i, got in hits.items()}
     lone = {i for i, got in hits.items() if len(got) < 2 and n_words > 1}
     flat = re.sub(r"\s+", " ", low)

@@ -54,6 +54,18 @@ class SearchTest(unittest.TestCase):
     def paths(self, *args):
         return [h["path"] for h in json.loads(self.run_it("--json", *args))]
 
+    def test_a_new_wiki_with_three_notes_answers(self):
+        """노트가 몇 건뿐이면 어떤 낱말도 드물지 않아 모두 "없음" 이 됐다. 막 설치한 사람은 전부 이 상태다."""
+        for f in os.listdir(self.dir + "/raw/inbox"):
+            os.remove(self.dir + "/raw/inbox/" + f)
+        self.note("sed", "맥과 리눅스에서 함께 쓰는 스크립트의 sed 는 접미사를 붙여 쓴다", "맥 기본 sed 는 접미사가 꼭 필요하다", ent="sed")
+        self.note("tar", "묶음의 해시를 비교하려면 수정 시각을 고정한다", "내용이 같아도 시각이 다르면 해시가 달라진다", ent="tar")
+        self.note("csv", "엑셀에서 연 표의 한글이 깨지면 표식을 붙여 저장한다", "엑셀은 표식이 없으면 다른 글자표로 읽는다", ent="excel")
+        out = self.run_it("버전 문자열 바꾸기", "sed 로 파일 고치기", "맥과 리눅스에서 다르게 동작")
+        self.assertIn("1. 맥과 리눅스에서", out)
+        self.assertEqual(self.paths("배포 묶음이 같은지", "해시 비교")[0], "raw/inbox/2026-01-02-tar.md")
+        self.assertIn("위키에 없음", self.run_it("로고 색 고르기", "브랜드 대비 계산"))
+
     def test_notes_the_hook_never_shows_are_found(self):
         for kind in ("harness", "decision", "domain-fact"):
             self.note(kind, f"낙타 {kind} 등대 규칙", kind=kind)
