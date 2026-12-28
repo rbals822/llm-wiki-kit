@@ -131,6 +131,18 @@ Claude가 답을 끝낼 때마다 스스로 판단합니다. 저장해도 되는
 
 ## 설치
 
+### Claude에게 맡기기
+
+Claude Code에 이렇게 말하면 됩니다.
+
+```
+https://github.com/rbals822/llm-wiki-kit 설치해 줘
+```
+
+Claude가 플러그인을 설치하고, 위키 폴더(기본 `~/llm-wiki`)·야간 정리·밤 읽기·제외 폴더를 물어본 뒤 설정까지 마칩니다. 중간에 명령을 실행해도 되는지 물으면 내용을 보고 허락하세요. 끝나면 Claude Code를 다시 엽니다.
+
+### 직접 설치하기
+
 Claude Code에서 차례로 입력합니다.
 
 ```
@@ -138,15 +150,34 @@ Claude Code에서 차례로 입력합니다.
 /plugin install llm-wiki@llm-wiki-kit
 ```
 
-Claude Code를 다시 연 뒤 한 번 설정합니다.
+Claude Code를 다시 연 뒤 한 번 설정합니다. 묻는 것은 위와 같습니다.
 
 ```
 /llm-wiki:setup
 ```
 
-위키 폴더(기본 `~/llm-wiki`), 야간 정리, 밤 읽기, 제외 폴더를 묻습니다. 위키 폴더는 작업하는 프로젝트가 아니라 **노트가 쌓일 폴더**입니다. iCloud·Dropbox처럼 자동 동기화되는 폴더는 피하세요.
+위키 폴더는 작업하는 프로젝트가 아니라 **노트가 쌓일 폴더**입니다. iCloud·Dropbox처럼 자동 동기화되는 폴더는 피하세요.
 
 설정은 새 세션부터 적용됩니다. 모든 프로젝트에서 동작하고, 내 `CLAUDE.md`는 고치지 않습니다.
+
+### Claude가 설치하는 순서
+
+사용자가 이 저장소의 링크를 주고 설치를 부탁했을 때 Claude가 따르는 순서입니다. `/plugin`은 사람만 입력할 수 있으므로 같은 일을 하는 `claude plugin` 명령을 Bash로 부릅니다. 저장소를 clone하거나 `settings.json`을 고칠 필요는 없습니다.
+
+1. 설치합니다. 한 줄씩 따로 부릅니다.
+
+   ```bash
+   claude plugin marketplace add rbals822/llm-wiki-kit
+   claude plugin install llm-wiki@llm-wiki-kit
+   claude plugin list --json
+   ```
+
+2. 마지막 명령의 결과에서 `llm-wiki@llm-wiki-kit`의 `installPath`를 찾습니다. 지금 세션에는 아직 `/llm-wiki:setup`과 `wiki` 명령이 없으므로 이 폴더의 파일을 씁니다.
+3. `<installPath>/skills/setup/SKILL.md`를 읽고 「처음 설정」을 그대로 따릅니다. 거기 나오는 `wiki`는 모두 `<installPath>/bin/wiki`로 바꿔 부릅니다.
+4. 위키 폴더, 야간 정리, 밤 읽기, 제외 폴더는 **사용자에게 묻고 답을 받은 뒤에** 정합니다. 대신 고르지 않습니다.
+5. Claude Code를 다시 열면 그때부터 저장과 찾기가 시작된다고 알립니다.
+
+`claude` 명령이 없으면 여기서 멈추고, 사용자에게 「직접 설치하기」를 안내합니다. 이미 설치돼 있으면 「업데이트」의 두 명령을 부릅니다.
 
 ### 업데이트
 
