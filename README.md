@@ -111,13 +111,14 @@ Claude Code를 다시 연 뒤 한 번 설정합니다.
 
 ### 업데이트
 
-직접 추가한 마켓플레이스는 자동 업데이트가 꺼져 있습니다. `/plugin` → Marketplaces → `llm-wiki-kit`에서 켜거나, 손으로 받습니다.
+직접 추가한 마켓플레이스는 자동 업데이트가 꺼져 있습니다. `/plugin` → Marketplaces → `llm-wiki-kit`에서 켜거나, 터미널에서 두 명령을 차례로 부릅니다. 첫 명령만으로는 설치된 버전이 바뀌지 않습니다.
 
 ```
-/plugin marketplace update llm-wiki-kit
+claude plugin marketplace update llm-wiki-kit
+claude plugin update llm-wiki@llm-wiki-kit
 ```
 
-업데이트한 뒤에는 Claude Code를 한 번 여세요. 그래야 야간 정리가 새 버전을 씁니다.
+업데이트한 뒤에는 Claude Code를 다시 여세요. 그래야 야간 정리가 새 버전을 씁니다.
 
 ## 쓰는 법
 
