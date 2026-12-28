@@ -19,6 +19,11 @@ import subprocess
 import sys
 import unicodedata
 
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import oscompat  # noqa: E402
+
+oscompat.utf8_streams()      # 모든 훅과 스크립트가 이 파일을 부르므로 여기서 한 번만 맞춘다
+
 HOME = os.path.expanduser("~")
 CONFIG_DIR = os.environ.get("LLM_WIKI_CONFIG_DIR") or os.path.join(HOME, ".config", "llm-wiki")
 CONFIG = os.path.join(CONFIG_DIR, "config.json")
@@ -48,10 +53,10 @@ def load_config():
 def save_config(cfg):
     os.makedirs(CONFIG_DIR, exist_ok=True)
     tmp = f"{CONFIG}.tmp{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump({k: cfg[k] for k in DEFAULTS}, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    os.replace(tmp, CONFIG)
+    oscompat.replace(tmp, CONFIG)
 
 
 def wiki_dir():
@@ -82,12 +87,14 @@ def wiki_cmd():
     """안내문에 적을 명령. 같은 이름의 다른 `wiki` 가 PATH 에 있으면 그쪽이 먼저 불리므로 이 도구의 전체 경로를 적는다."""
     mine = os.path.join(KIT, "bin", "wiki")
     found = shutil.which("wiki")
-    return "wiki" if not found or os.path.realpath(found) == os.path.realpath(mine) else shlex.quote(mine)
+    # Windows 에서는 같은 폴더의 wiki.cmd 가 찾아지므로 파일이 아니라 폴더를 견준다
+    ours = not found or same_path(os.path.dirname(os.path.realpath(found))) == same_path(os.path.dirname(mine))
+    return "wiki" if ours else shlex.quote(oscompat.slash(mine))
 
 
 def same_path(p):
-    """견줄 수 있는 꼴. 맥의 한글 폴더 이름은 자모가 풀려 오기도 한다."""
-    return unicodedata.normalize("NFC", os.path.realpath(os.path.expanduser(p))).rstrip("/")
+    """견줄 수 있는 꼴. 맥의 한글 폴더 이름은 자모가 풀려 오기도 하고, Windows 는 `\\` 와 `/`, 대소문자가 섞여 온다."""
+    return oscompat.slash(os.path.normcase(unicodedata.normalize("NFC", os.path.realpath(os.path.expanduser(p))))).rstrip("/")
 
 
 def excluded(cwd, folders=None):
@@ -121,7 +128,7 @@ def main_worktree(p):
     """git 워크트리면 본체 폴더로 접는다. 같은 프로젝트가 워크트리마다 다른 이름으로 갈리지 않게 한다."""
     try:
         r = subprocess.run(["git", "-C", p, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                           capture_output=True, text=True, timeout=2)
+                           capture_output=True, text=True, encoding="utf-8", timeout=2)
         common = r.stdout.strip()
         if r.returncode == 0 and common.endswith("/.git"):
             return common[:-len("/.git")]
@@ -134,7 +141,7 @@ def project_name(cwd):
     """작업 폴더 → 프로젝트 이름. git 저장소면 저장소 폴더 이름, 아니면 그 폴더 이름. 홈이나 최상위면 None."""
     if not cwd:
         return None
-    root = main_worktree(cwd).rstrip("/")
+    root = oscompat.slash(main_worktree(cwd)).rstrip("/")
     if not root or same_path(root) == same_path(HOME):
         return None
     name = re.sub(r"\s+", " ", unicodedata.normalize("NFC", os.path.basename(root))).strip()

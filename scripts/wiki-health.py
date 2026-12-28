@@ -18,7 +18,6 @@ Notes:
   - 환경변수: WIKI_HEALTH_ROOT(읽을 위키 폴더), WIKI_HEALTH_STATE(상태 파일). 운영 자료를 읽기만 하며 돌려 볼 때 쓴다.
 """
 import datetime
-import fcntl
 import json
 import os
 import re
@@ -27,6 +26,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import kit_paths  # noqa: E402
+import oscompat  # noqa: E402
 ROOT = os.environ.get("WIKI_HEALTH_ROOT") or kit_paths.WIKI
 INBOX = os.path.join(ROOT, "raw", "inbox")
 STATE = os.environ.get("WIKI_HEALTH_STATE") or os.path.join(INBOX, ".health.json")
@@ -103,7 +103,7 @@ def check_pending(now):
         if not e.name.endswith(".md") or e.name.startswith("."):
             continue
         try:
-            fd = os.open(e.path, os.O_RDONLY)
+            fd = os.open(e.path, os.O_RDONLY | oscompat.BINARY)
             try:
                 head, mtime = os.read(fd, HEAD_BYTES), os.fstat(fd).st_mtime
             finally:
@@ -277,14 +277,15 @@ def claim(kinds):
     있는 폴더를 잠근다(잠금용 파일을 따로 만들지 않으려고). 1초 안에 못 잡으면 그냥 진행한다 — 중복이 침묵보다 낫다.
     """
     today = datetime.date.today().isoformat()
-    fd = os.open(os.path.dirname(os.path.abspath(STATE)), os.O_RDONLY)
+    fd = oscompat.open_folder_lock(os.path.dirname(os.path.abspath(STATE)))
     try:
         for _ in range(20):
             try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
+                if oscompat.try_lock(fd):
+                    break
             except OSError:
-                time.sleep(0.05)
+                pass
+            time.sleep(0.05)
         try:
             with open(STATE, encoding="utf-8") as f:
                 st = json.load(f)
@@ -296,12 +297,12 @@ def claim(kinds):
         if new:
             shown[SURFACE] = seen + new
             tmp = f"{STATE}.tmp{os.getpid()}"
-            with open(tmp, "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
                 json.dump({"date": today, "shown": shown}, f, ensure_ascii=False)
-            os.replace(tmp, STATE)
+            oscompat.replace(tmp, STATE)
         return new
     finally:
-        os.close(fd)
+        oscompat.unlock_close(fd)
 
 
 def notify(problems):

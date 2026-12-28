@@ -20,6 +20,7 @@ SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.dont_write_bytecode = True      # 플러그인 폴더에 .pyc 를 남기지 않는다
 sys.path.append(SCRIPTS)
 from kit_paths import INBOX, WIKI  # noqa: E402,F401
+import oscompat  # noqa: E402
 
 CAPTURE_LOG = os.path.join(INBOX, ".capture.log")
 SIMILAR_BUDGET = 4.0        # 중복 검사에 쓸 시간(초), 한 프로세스 합계. Stop 훅은 10초에 잘리고 한 턴에 노트가 3건까지 온다
@@ -42,7 +43,7 @@ def log(msg):
     """캡처 동작 기록 — 기준 튜닝의 근거자료"""
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     try:
-        with open(CAPTURE_LOG, "a", encoding="utf-8") as f:
+        with open(CAPTURE_LOG, "a", encoding="utf-8", newline="\n") as f:
             f.write(f"[{stamp}] {msg}\n")
     except Exception:
         pass
@@ -217,7 +218,7 @@ def write_note(note, session_id, today, project, observed_model=None, origin="in
         "---\n\n"
         f"# {title}\n\n{body}\n"
     )
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(content)
     enrich(path, slug, has_domain=bool(domain), superseding=bool(supersedes))
     return fname
@@ -275,8 +276,8 @@ def enrich(path, slug, has_domain, superseding):
                 text = text.replace("\ndomain: service-dev\n", f"\ndomain: {new}\n", 1)
         head, body = text[4:].split("\n---\n", 1)
         tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write("---\n" + "\n".join(top + [head] + low) + "\n---\n" + body)
-        os.replace(tmp, path)
+        oscompat.replace(tmp, path)
     except Exception as e:
         log(f"덧붙이기 실패 {slug}: {type(e).__name__}")

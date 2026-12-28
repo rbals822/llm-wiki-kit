@@ -19,6 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit_paths  # noqa: E402
+import oscompat  # noqa: E402
 
 FIND_HELP = '쓰는 법: wiki find "이제 하려는 일" "쓰려는 방법이나 명령" "여기서 틀리기 쉬운 점" "제품 이름과 영어 표현"'
 TEMPLATES = os.path.join(kit_paths.KIT, "templates")
@@ -39,10 +40,11 @@ def python(name, *args):
 def risky_place(path):
     """자동 동기화되거나 예약 실행이 못 읽는 자리면 까닭을 준다."""
     p = kit_paths.same_path(path) + "/"
+    low = p.lower()
     home = kit_paths.same_path(kit_paths.HOME)
-    if any(x in p for x in ("/Library/Mobile Documents/", "/Library/CloudStorage/", "/Dropbox/", "/OneDrive")):
+    if any(x in low for x in ("/library/mobile documents/", "/library/cloudstorage/", "/dropbox/", "/onedrive")):
         return "자동 동기화 폴더라 파일이 충돌할 수 있습니다"
-    if any(p.startswith(f"{home}/{x}/") for x in ("Desktop", "Documents", "Downloads")):
+    if not oscompat.WINDOWS and any(p.startswith(f"{home}/{x}/") for x in ("Desktop", "Documents", "Downloads")):
         return "맥이 이 폴더의 예약 실행을 막을 수 있고, iCloud 로 동기화되고 있을 수 있습니다"
     return ""
 
@@ -54,7 +56,7 @@ def make_wiki(path):
         os.makedirs(os.path.join(path, folder), exist_ok=True)
     for folder, _, names in os.walk(TEMPLATES):
         for name in names:
-            rel = os.path.relpath(os.path.join(folder, name), TEMPLATES)
+            rel = oscompat.rel(os.path.join(folder, name), TEMPLATES)
             # 점으로 시작하는 이름은 저장소의 설정으로 읽힐 수 있어 템플릿에서는 다른 이름으로 둔다
             dst = os.path.join(path, ".gitignore" if rel == "gitignore" else rel)
             if not os.path.exists(dst):
@@ -65,7 +67,7 @@ def make_wiki(path):
 
 
 def git(path, *args):
-    return subprocess.run(["git", "-C", path, *args], capture_output=True, text=True)
+    return subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, encoding="utf-8")
 
 
 def setup(a):
@@ -79,9 +81,12 @@ def setup(a):
         return fail(f"비어 있지 않은 폴더입니다: {path}\n빈 폴더나 새 경로를 고르세요.")
     os.makedirs(path, exist_ok=True)
     made = make_wiki(path)
-    if git(path, "rev-parse", "--show-toplevel").stdout.strip() != os.path.realpath(path):
+    top = git(path, "rev-parse", "--show-toplevel").stdout.strip()
+    if not top or kit_paths.same_path(top) != kit_paths.same_path(path):
         if git(path, "init", "-q").returncode:
             return fail(f"git 저장소를 만들지 못했습니다: {path}")
+        if oscompat.WINDOWS:
+            git(path, "config", "core.autocrlf", "false")       # 되돌릴 때 줄바꿈이 바뀌면 안 고친 노트까지 바뀐 것으로 보인다
     # 정본화는 바뀐 것만 되돌리려고 git 을 쓴다. 이름이 없는 PC 에서도 커밋되게 이 저장소에만 적는다
     for key, value in (("user.name", "llm-wiki"), ("user.email", "llm-wiki@localhost")):
         if not git(path, "config", key).stdout.strip():
@@ -91,7 +96,7 @@ def setup(a):
     kit_paths.save_config(cfg)
     link_kit()
     env = dict(os.environ, LLM_WIKI_DIR=path)
-    built = subprocess.run([sys.executable or "python3", os.path.join(HERE, "build-triggers.py")], env=env, capture_output=True, text=True)
+    built = subprocess.run([sys.executable or "python3", os.path.join(HERE, "build-triggers.py")], env=env, capture_output=True, text=True, encoding="utf-8")
     if built.returncode:
         return fail("색인을 만들지 못했습니다.\n" + built.stderr[-500:])
     if git(path, "rev-parse", "-q", "--verify", "HEAD").returncode:
@@ -109,11 +114,13 @@ def setup(a):
 
 def link_kit():
     """야간 실행이 도구를 찾는 링크를 지금 자리로 맞춘다."""
+    if oscompat.WINDOWS:
+        return              # 야간 예약이 없어 쓰는 곳이 없고, 링크를 만들 권한도 보통 없다
     link = kit_paths.KIT_LINK
     os.makedirs(os.path.dirname(link), exist_ok=True)
     tmp = f"{link}.tmp{os.getpid()}"
     os.symlink(kit_paths.KIT, tmp)
-    os.replace(tmp, link)
+    oscompat.replace(tmp, link)
 
 
 def need_setup():
@@ -123,7 +130,7 @@ def need_setup():
 # ---------- 야간 정리 ----------
 
 def launchctl(*args):
-    return subprocess.run(["launchctl", *args], capture_output=True, text=True)
+    return subprocess.run(["launchctl", *args], capture_output=True, text=True, encoding="utf-8")
 
 
 def loaded():
@@ -166,6 +173,8 @@ def nightly(a):
               + ("" if cfg["nightly"] == loaded() else " (설정과 실제 예약이 다릅니다. 다시 켜거나 끄세요)"))
         print(f"밤 읽기: {'켜짐' if cfg['night_read'] else '꺼짐'}" + (" (야간 정리가 꺼져 있어 돌지 않음)" if cfg["night_read"] and not cfg["nightly"] else ""))
         return 0
+    if a.action == "run" and oscompat.WINDOWS:
+        return fail("야간 정리는 아직 Windows 에서 돌지 않습니다. 노트 저장과 찾기는 그대로 됩니다.")
     if a.action == "run":
         return subprocess.run(["/bin/bash", os.path.join(HERE, "nightly.sh")]).returncode
     if sys.platform != "darwin":

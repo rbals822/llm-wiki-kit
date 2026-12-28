@@ -1,0 +1,4 @@
+# Windows 의 git 은 받을 때 줄바꿈을 CRLF 로 바꾼다. 그러면 sh 스크립트가 돌지 않는다
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary

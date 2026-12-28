@@ -24,6 +24,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_paths import WIKI as ROOT, excluded_talk  # noqa: E402
+import oscompat  # noqa: E402
 PROJECTS = os.path.expanduser("~/.claude/projects")
 MIN_SESSIONS, MAX_ROWS, WIDTH = 5, 20, 110
 WORKERS = 4
@@ -133,7 +134,7 @@ def load_wiki():
         for p in sorted(glob.glob(os.path.join(glob.escape(ROOT), folder, "*.md"))):
             try:
                 with open(p, encoding="utf-8") as f:
-                    out.append((os.path.relpath(p, ROOT), re.sub(r"\s+", " ", f.read()).lower()))
+                    out.append((oscompat.rel(p, ROOT), re.sub(r"\s+", " ", f.read()).lower()))
             except (OSError, UnicodeDecodeError):
                 continue
     return out

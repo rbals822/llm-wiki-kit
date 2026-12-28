@@ -58,7 +58,7 @@ Notes:
     실패 훅이 "그 제품 자기 페이지" 를 가릴 때 쓴다. `entity:` 가 없는 페이지에는 달지 않는다.
   - `근거` 등 출처성 소제목은 NO_BULLET_HEADINGS — 링크 목록이라 주장이 아니다.
 """
-import os, re, json, glob, sys, time, datetime, argparse, contextlib, fcntl, hashlib, unicodedata
+import os, re, json, glob, sys, time, datetime, argparse, contextlib, hashlib, unicodedata
 
 # wiki-lint·ingest-plan·canonicalize 는 이 파일을 경로로 불러온다. 그때는 이 폴더가 모듈 검색 경로에 없을 수 있다
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -68,6 +68,7 @@ import note_schema
 import recall_text
 
 from kit_paths import INBOX, WIKI  # noqa: E402
+import oscompat  # noqa: E402
 OUT = os.path.join(WIKI, "wiki", "_generated", "triggers.json")
 RECALL_LOG = os.path.join(INBOX, ".recall.log")
 SYMPTOMS_NAME = "symptoms.json"   # 색인과 같은 폴더에 둔다
@@ -438,7 +439,7 @@ def collect_wiki_pages(note_info, symptoms):
             title = f"{fm['_title']} — {blurb[:110]}" if blurb else fm["_title"]
             page = {
                 "t": title,
-                "f": os.path.relpath(path, WIKI),
+                "f": oscompat.rel(path, WIKI),
                 "k": kind,
                 "p": "wiki",
                 "v": "high",          # 정제본은 원노트보다 우선 — 더 넓고 교차참조돼 있다
@@ -578,7 +579,7 @@ def collect_conflict_pages():
         title = f"{fm['_title']} — {blurb[:110]}" if blurb else fm["_title"]
         out.append({
             "t": title,
-            "f": os.path.relpath(path, WIKI),
+            "f": oscompat.rel(path, WIKI),
             "k": kind,
             "p": "wiki",
             "v": "high",          # 미해결 모순은 알고 시작해야 하므로 우선순위를 낮추지 않는다
@@ -693,10 +694,10 @@ def write_outputs(files):
                 except OSError:
                     pass        # 그사이 주인이 바꿔치기했다
             tmps.append(f"{path}.tmp{os.getpid()}")
-            with open(tmps[-1], "w", encoding="utf-8") as f:
+            with open(tmps[-1], "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
         for (path, _), tmp in zip(files, tmps):
-            os.replace(tmp, path)
+            oscompat.replace(tmp, path)
     finally:
         for tmp in tmps:
             if os.path.exists(tmp):
@@ -722,23 +723,22 @@ def build_lock(folder):
     늦게 끝난 빌드가 먼저 읽은 옛 자료로 새 색인을 덮는다.
     """
     os.makedirs(folder, exist_ok=True)
-    fd = os.open(folder, os.O_RDONLY)
+    fd = oscompat.open_folder_lock(folder)
     try:
         end = time.time() + BUILD_LOCK_WAIT
         while True:
             try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.time() >= end:
-                    print("   다른 빌드가 끝나지 않아 잠금 없이 진행한다")
+                if oscompat.try_lock(fd):
                     break
-                time.sleep(0.1)
             except OSError:
                 break               # 잠금을 지원하지 않는 디스크 — 기다려도 소용없다
+            if time.time() >= end:
+                print("   다른 빌드가 끝나지 않아 잠금 없이 진행한다")
+                break
+            time.sleep(0.1)
         yield
     finally:
-        os.close(fd)
+        oscompat.unlock_close(fd)
 
 
 def main():
@@ -791,7 +791,7 @@ def build(out_path):
         ntype = note_schema.note_type(fm)
         pullonly = ntype not in note_schema.AUTO_TYPES      # fact·decision — 당겨 쓰기로만 나온다
         if not pullonly:
-            symptoms += [(s, os.path.relpath(path, WIKI), fm["_title"], False)
+            symptoms += [(s, oscompat.rel(path, WIKI), fm["_title"], False)
                          for s in note_schema.parse_list(fm.get("symptoms"))]
         auto = note_schema.auto_eligible(fm)
         # 항상 적용할 규칙(`scope: always`)은 harness 와 같은 취급이다 — 주입하지 않고 맞은 횟수만 세어 승격 근거로 쓴다
@@ -809,7 +809,7 @@ def build(out_path):
             continue
         n = {
             "t": fm["_title"],
-            "f": os.path.relpath(path, WIKI),
+            "f": oscompat.rel(path, WIKI),
             "k": kind,
             "p": nfc(fm.get("project", "unknown")),
             "v": fm.get("value", "medium"),

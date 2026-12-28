@@ -364,7 +364,8 @@ class TestSelf(HealthCase):
             src = f.read()
         self.assertEqual(src.count("def run_checks():"), 1)
         os.makedirs(os.path.join(self.root, "scripts"))
-        shutil.copy(os.path.join(ROOT, "scripts/kit_paths.py"), os.path.join(self.root, "scripts"))
+        for name in ("kit_paths.py", "oscompat.py"):
+            shutil.copy(os.path.join(ROOT, "scripts", name), os.path.join(self.root, "scripts"))
         broken = os.path.join(self.root, "scripts", "broken.py")
         with open(broken, "w", encoding="utf-8") as f:
             f.write(src.replace("def run_checks():", "def run_checks():\n    raise RuntimeError('노트 원문')\n\n\ndef unused():"))

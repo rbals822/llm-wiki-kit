@@ -20,6 +20,7 @@ HOOKS = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
 sys.path[:0] = [HOOKS, os.path.join(os.path.dirname(HOOKS), "scripts")]
 import kit_paths  # noqa: E402
+import oscompat  # noqa: E402
 
 TAIL_BYTES = 400_000        # 긴 턴(도구 호출 다수)도 마지막 사용자 발화까지 닿도록 넉넉히
 BLOCK_RE = re.compile(r"```wiki-candidate[ \t]*\n(.*?)\n```", re.S)
@@ -123,9 +124,9 @@ def slug_prefix_dup(mod, slug):
 def spawn_canonicalize(paths):
     """정본화는 1분쯤 걸린다. 턴을 막지 않게 세션에서 떼어 띄운다. 결과는 .canonicalize.log 에 남는다."""
     script = os.path.join(kit_paths.KIT, "scripts", "canonicalize.py")
-    with open(os.path.join(kit_paths.INBOX, ".hook.log"), "a") as out:
+    with open(os.path.join(kit_paths.INBOX, ".hook.log"), "a", encoding="utf-8", newline="\n") as out:
         subprocess.Popen([sys.executable or "python3", script, *paths], cwd=kit_paths.WIKI, stdout=out, stderr=out,
-                         stdin=subprocess.DEVNULL, start_new_session=True)
+                         stdin=subprocess.DEVNULL, **oscompat.detached())
 
 
 def main():
@@ -181,7 +182,7 @@ if __name__ == "__main__":
         main()
     except Exception as e:
         try:
-            with open(os.path.join(kit_paths.INBOX, ".hook.log"), "a") as f:
+            with open(os.path.join(kit_paths.INBOX, ".hook.log"), "a", encoding="utf-8", newline="\n") as f:
                 f.write(f"[stop-capture] {datetime.datetime.now():%Y-%m-%d %H:%M:%S} {type(e).__name__}\n")
         except Exception:
             pass

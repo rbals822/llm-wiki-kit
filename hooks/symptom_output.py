@@ -29,6 +29,7 @@ KIT_SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 sys.dont_write_bytecode = True      # 플러그인 폴더에 .pyc 를 남기지 않는다
 sys.path.append(KIT_SCRIPTS)
 from kit_paths import WIKI  # noqa: E402
+import oscompat  # noqa: E402
 STATE_DIR = os.path.join(WIKI, "raw", "inbox", ".recall-state")
 RECALL_LOG = os.path.join(WIKI, "raw", "inbox", ".recall.log")
 SYMPTOMS = os.path.join(WIKI, "wiki", "_generated", "symptoms.json")
@@ -60,7 +61,7 @@ def to_wiki_rel(path):
     root = os.path.realpath(WIKI)
     if p == root or not p.startswith(root + os.sep):
         return None            # wiki 밖 파일 — 주입 대상일 수 없다
-    return os.path.relpath(p, root)
+    return oscompat.rel(p, root)
 
 
 # 파일 내용을 '읽는' 명령만. grep·ls·find 는 경로를 다루지만 본문을 읽은 게 아니라 제외한다
@@ -94,7 +95,7 @@ def bash_read_paths(cmd, cwd):
 def log(msg):
     try:
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
-        with open(RECALL_LOG, "a", encoding="utf-8") as f:
+        with open(RECALL_LOG, "a", encoding="utf-8", newline="\n") as f:
             f.write(f"[{stamp}] {msg}\n")
     except Exception:
         pass
@@ -117,9 +118,9 @@ def save_state(state_file, st):
     st["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     os.makedirs(STATE_DIR, exist_ok=True)
     tmp = state_file + f".tmp{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(st, f, ensure_ascii=False)
-    os.replace(tmp, state_file)
+    oscompat.replace(tmp, state_file)
 
 
 def output_text(resp):
@@ -187,7 +188,7 @@ def main():
         record_reads(payload, sid, state_file)
     except Exception:
         pass                # 기록이 실패해도 문구는 본다
-    if payload.get("tool_name") == "Bash":
+    if payload.get("tool_name") in ("Bash", "PowerShell"):
         recall_symptom(payload, sid, state_file)
 
 

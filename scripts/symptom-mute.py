@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_paths import WIKI as ROOT  # noqa: E402
+import oscompat  # noqa: E402
 GEN = os.path.join(ROOT, "wiki", "_generated")
 DAYS = 14
 MAX_SESSIONS = 5        # 이보다 많은 세션에서 나오면 뺀다
@@ -59,10 +60,10 @@ def main():
         sys.exit(f"되풀이 문구 목록을 바꾸지 않았다: 문구 {len(items)}개, 대화 기록의 Bash 결과 {calls}건")
     rows = pick(items, count)
     tmp = f"{a.out}.tmp{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"v": 1, "made": datetime.date.today().isoformat(), "items": rows}, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    os.replace(tmp, a.out)
+    oscompat.replace(tmp, a.out)
     print(f"되풀이 문구 {len(rows)}개를 알림에서 뺀다(최근 {DAYS}일, {MAX_SESSIONS}세션 초과, 문구 {len(items)}개 중)")
 
 

@@ -24,7 +24,7 @@ class SearchTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dir, True)
         for d in ("scripts", "raw/inbox", "wiki/entities", "wiki/concepts", "wiki/conflicts", "tmp"):
             os.makedirs(os.path.join(self.dir, d))
-        for f in ("wiki-search.py", "recall_text.py", "build-triggers.py", "note_schema.py", "kit_paths.py", "wiki_cli.py"):
+        for f in ("wiki-search.py", "recall_text.py", "build-triggers.py", "note_schema.py", "kit_paths.py", "oscompat.py", "wiki_cli.py", "py.sh"):
             shutil.copy(os.path.join(ROOT, "scripts", f), self.dir + "/scripts/")
         shutil.copytree(os.path.join(ROOT, "bin"), self.dir + "/bin")
         # 희소도는 항목 수로 정해진다. 무관한 노트가 있어야 드문 낱말이 드물어진다

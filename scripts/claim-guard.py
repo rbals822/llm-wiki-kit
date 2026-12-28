@@ -23,7 +23,7 @@ def main(argv):
     try:
         now = canon.snapshot()
         if argv[0] == "save":
-            with open(argv[1], "w", encoding="utf-8") as f:
+            with open(argv[1], "w", encoding="utf-8", newline="\n") as f:
                 json.dump(now, f, ensure_ascii=False, default=sorted)       # 집합은 목록으로
             return 0
         with open(argv[1], encoding="utf-8") as f:

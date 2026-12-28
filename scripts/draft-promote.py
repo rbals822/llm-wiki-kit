@@ -30,6 +30,7 @@ if SCRIPTS not in sys.path:
 import importlib.util  # noqa: E402
 import note_similar  # noqa: E402
 from kit_paths import WIKI as ROOT  # noqa: E402
+import oscompat  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("night_read", os.path.join(SCRIPTS, "night-read.py"))
 night = importlib.util.module_from_spec(_spec)
@@ -54,9 +55,9 @@ def set_field(path, key, value):
     line = re.compile(rf"^{key}:.*(?:\n|\Z)", re.M)
     head = line.sub("" if value is None else lambda m: f"{key}: {value}\n", head + "\n", count=1).rstrip("\n")
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(head + "\n---\n" + body)
-    os.replace(tmp, path)
+    oscompat.replace(tmp, path)
 
 
 def field(path, key):

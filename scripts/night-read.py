@@ -22,7 +22,6 @@ import argparse
 import collections
 import concurrent.futures
 import datetime
-import fcntl
 import glob
 import hashlib
 import importlib.util
@@ -42,6 +41,7 @@ SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)
 import kit_paths  # noqa: E402
+import oscompat  # noqa: E402
 from kit_paths import INBOX, WIKI as ROOT  # noqa: E402
 LOG = os.path.join(INBOX, ".night.log")
 STATE = os.path.join(INBOX, ".night-state.json")
@@ -215,7 +215,7 @@ def transcripts(projects, since):
         for p in glob.glob(os.path.join(glob.escape(folder.path), "*.jsonl")) + glob.glob(os.path.join(glob.escape(folder.path), "*", "subagents", "*.jsonl")):
             try:
                 if os.path.getmtime(p) >= since:
-                    out.append(p)
+                    out.append(oscompat.slash(p))
             except OSError:
                 continue
     return sorted(out)
@@ -387,7 +387,7 @@ def ask(text, spent, folder):
     usd, tag = 0.0, secrets.token_hex(4)
     body = f"<대화-{tag}>\n{text.replace('대화-' + tag, '')}\n</대화-{tag}>\n\n위 대화에서 교훈을 뽑아 정해진 JSON 하나만 낸다."
     try:
-        p = subprocess.Popen(CALL + ["--system-prompt", SYSTEM], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        p = subprocess.Popen([oscompat.claude(), *CALL[1:], "--system-prompt", SYSTEM], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              env=child_env(), cwd=folder)       # 같은 묶음에 둔다. 야간이 끊을 때 자식까지 함께 끝난다
         spent.children.add(p)
         try:
@@ -610,13 +610,13 @@ def save_state(path, st, today):
     st["ids"] = {k: v for k, v in st["ids"].items() if v >= old}
     st["opened"] = {k: v for k, v in st["opened"].items() if v["day"] >= old}
     tmp = f"{path}.tmp{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, path)
+    oscompat.replace(tmp, path)
 
 
 def jlog(path, **rec):
-    with open(path, "a", encoding="utf-8") as f:
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
@@ -624,11 +624,12 @@ def take_lock(path):
     """밤 읽기와 올리기는 한 번에 하나만 돈다. 죽으면 저절로 풀리게 파일 잠금을 쓴다. 못 잡으면 None."""
     f = open(path, "a")
     try:
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return f
+        if oscompat.try_lock(f.fileno()):
+            return f
     except OSError:
-        f.close()
-        return None
+        pass
+    f.close()
+    return None
 
 
 def note_opened(st, found, today):

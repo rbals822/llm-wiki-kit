@@ -33,7 +33,8 @@ class NudgeCase(unittest.TestCase):
             os.makedirs(d)
         # 사본의 윗폴더에 raw/inbox 가 있어 임시 폴더를 위키로 본다
         os.makedirs(os.path.join(self.root, "scripts"))
-        shutil.copy(os.path.join(ROOT, "scripts/kit_paths.py"), os.path.join(self.root, "scripts"))
+        for name in ("kit_paths.py", "oscompat.py"):
+            shutil.copy(os.path.join(ROOT, "scripts", name), os.path.join(self.root, "scripts"))
         self.hook = os.path.join(self.hooks, "nudge.py")
         shutil.copy(os.path.join(ROOT, "hooks/nudge.py"), self.hooks)
         for i in range(10):

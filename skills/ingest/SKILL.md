@@ -13,14 +13,14 @@ description: LLM Wiki 의 정리되지 않은(pending) 노트를 위키 페이�
 1. 자리와 남은 노트를 확인한다. 노트가 없으면 없다고 알리고 끝낸다.
 
 ```bash
-W="$(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/kit_paths.py" wiki)"; cd "$W" && git status --short | head
+W="$(sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/kit_paths.py" wiki)"; cd "$W" && git status --short | head
 grep -l '^status: pending' raw/inbox/*.md
 ```
 
 2. 노트를 2건씩 정본화한다. 한 번에 1~3분 걸린다. 합치기, 색인, 점검, 커밋을 이 명령이 다 한다.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/canonicalize.py" raw/inbox/<노트1>.md raw/inbox/<노트2>.md
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/canonicalize.py" raw/inbox/<노트1>.md raw/inbox/<노트2>.md
 ```
 
 3. 종료 코드가 1 이면 `raw/inbox/.canonicalize.log` 끝줄의 `stage` 를 본다.

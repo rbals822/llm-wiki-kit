@@ -29,6 +29,7 @@ DEFAULT_MAX = 25          # 배치당 노트 상한. 넘으면 워커 컨텍스�
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_paths import INBOX, WIKI  # noqa: E402
+import oscompat  # noqa: E402
 from importlib import util as _u
 _spec = _u.spec_from_file_location("bt", os.path.join(os.path.dirname(os.path.abspath(__file__)), "build-triggers.py"))
 _bt = _u.module_from_spec(_spec); _spec.loader.exec_module(_bt)
@@ -56,7 +57,7 @@ def parse(path):
     body = txt[end + 5:]
     m = re.search(r"^#\s+(.+)$", body, re.M)
     fm["_title"] = m.group(1).strip() if m else ""
-    fm["_path"] = os.path.relpath(path, WIKI)
+    fm["_path"] = oscompat.rel(path, WIKI)
     fm["_stem"] = os.path.basename(path)[:-3]
     raw = re.sub(r"[\[\]]", "", fm.get("entities", "")).split(",")
     fm["_ents"] = [c for c in (canon(e.strip()) for e in raw if e.strip()) if c]
@@ -74,7 +75,7 @@ def existing_pages():
     """
     own, shared = collections.defaultdict(list), collections.defaultdict(list)
     for p in sorted(glob.glob(os.path.join(WIKI, "wiki", "entities", "*.md"))):
-        own[os.path.basename(p)[:-3]].append(os.path.relpath(p, WIKI))
+        own[os.path.basename(p)[:-3]].append(oscompat.rel(p, WIKI))
     for e, paths in note_similar.subpages(WIKI).items():      # 나뉜 제품은 하위 페이지도 그 제품의 소유다
         own[e] += [p for p in paths if p not in own[e]]
         for p in paths:
@@ -85,7 +86,7 @@ def existing_pages():
             if not fm:
                 continue
             for e in fm["_ents"]:
-                shared[e].append(os.path.relpath(p, WIKI))
+                shared[e].append(oscompat.rel(p, WIKI))
     return own, shared
 
 

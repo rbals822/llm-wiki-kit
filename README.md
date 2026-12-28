@@ -212,7 +212,8 @@ Claude가 답을 끝낼 때마다 스스로 판단합니다. 저장해도 되는
 ## 필요한 것
 
 - Claude Code (로그인된 상태), Python 3.9 이상, git
-- macOS. Linux에서는 야간 예약을 쓸 수 없고 나머지는 시험하지 않았습니다. Windows도 시험하지 않았습니다.
+- macOS. Linux에서는 야간 예약을 쓸 수 없고 나머지는 시험하지 않았습니다.
+- Windows는 [Git for Windows](https://git-scm.com/downloads/win)도 필요합니다. 야간 정리와 밤 읽기는 쓸 수 없습니다. 저장·찾기·알림은 0.1.2에서 고쳤지만 실제 Windows PC에서는 아직 확인하지 않았습니다.
 
 ## 설치
 

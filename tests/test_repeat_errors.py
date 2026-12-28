@@ -71,7 +71,7 @@ class RunTest(unittest.TestCase):
         os.makedirs(self.dir + "/wiki/entities")
         os.makedirs(self.dir + "/projects/p")
         os.makedirs(self.dir + "/raw/inbox")
-        for f in ("repeat-errors.py", "kit_paths.py", "recall_text.py", "note_schema.py", "privacy.py"):
+        for f in ("repeat-errors.py", "kit_paths.py", "oscompat.py", "recall_text.py", "note_schema.py", "privacy.py"):
             shutil.copy(os.path.join(os.path.dirname(SCRIPT), f), self.dir + "/scripts/")
         with open(self.dir + "/wiki/entities/zsh.md", "w") as f:
             f.write("zsh 는 `no matches found` 를 낸다")

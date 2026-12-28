@@ -167,7 +167,7 @@ def main():
         print(f"{c['뜸']:4} {len(c['세션']):4} {c['오류']:4} {c['인용']:4} {c['창밖']:4} | {s}")
     if a.sample_out:
         pick = random.Random(a.seed).sample(fired, min(a.sample, len(fired)))
-        with open(a.sample_out, "w", encoding="utf-8") as f:
+        with open(a.sample_out, "w", encoding="utf-8", newline="\n") as f:
             f.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in pick)
         print(f"표본 {len(pick)}건 → {a.sample_out} (씨앗 {a.seed})")
 

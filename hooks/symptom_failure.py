@@ -24,6 +24,7 @@ KIT_SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 sys.dont_write_bytecode = True      # 플러그인 폴더에 .pyc 를 남기지 않는다
 sys.path.append(KIT_SCRIPTS)
 from kit_paths import WIKI  # noqa: E402
+import oscompat  # noqa: E402
 SYMPTOMS = os.path.join(WIKI, "wiki/_generated/symptoms.json")
 MUTE = os.path.join(WIKI, "wiki/_generated/symptom-mute.json")
 RECALL_LOG = os.path.join(WIKI, "raw/inbox/.recall.log")
@@ -40,7 +41,7 @@ def log(msg):
     """발화·침묵 기록. 문구가 없는 실패는 남기지 않는다."""
     try:
         stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with open(RECALL_LOG, "a", encoding="utf-8") as f:
+        with open(RECALL_LOG, "a", encoding="utf-8", newline="\n") as f:
             f.write(f"[{stamp}] {msg}\n")
     except Exception:
         pass
@@ -84,9 +85,9 @@ def commit_state(sid, picked, cost):
         st["tokens"] = int(st.get("tokens") or 0) + cost
         st["updated"] = datetime.datetime.now().isoformat(timespec="seconds")
         tmp = state_path(sid) + f".tmp{os.getpid()}"
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             json.dump(st, f, ensure_ascii=False)
-        os.replace(tmp, state_path(sid))
+        oscompat.replace(tmp, state_path(sid))
         return st["tokens"]
     except Exception:
         return None
@@ -135,7 +136,7 @@ def main():
     except Exception:
         return
     # 이 훅은 실패 이벤트 전용. 성공 페이로드·다른 툴·사용자 중단은 여기서 끝 — stat 이전 종료
-    if payload.get("hook_event_name") != "PostToolUseFailure" or payload.get("tool_name") != "Bash":
+    if payload.get("hook_event_name") != "PostToolUseFailure" or payload.get("tool_name") not in ("Bash", "PowerShell"):
         return
     if payload.get("is_interrupt"):
         return

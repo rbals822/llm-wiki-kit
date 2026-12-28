@@ -50,6 +50,7 @@ SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)
 from kit_paths import INBOX, WIKI  # noqa: E402
+import oscompat  # noqa: E402
 import note_schema  # noqa: E402
 import note_similar  # noqa: E402
 
@@ -155,7 +156,7 @@ def jlog(**rec):
     """JSONL 한 줄. 비용·소요·결과는 첫 주에 여기서 본다 (설계 §7 헤드리스 비용)."""
     rec.setdefault("ts", datetime.datetime.now().isoformat(timespec="seconds"))
     try:
-        with open(LOG, "a", encoding="utf-8") as f:
+        with open(LOG, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception:
         pass
@@ -220,7 +221,7 @@ def parse_note(path):
     fm["_title"] = m.group(1).strip() if m else ""
     fm["_body"] = body
     fm["_path"] = path
-    fm["_rel"] = os.path.relpath(path, WIKI)
+    fm["_rel"] = oscompat.rel(path, WIKI)
     fm["_stem"] = os.path.basename(path)[:-3]
     raw = re.sub(r"[\[\]]", "", fm.get("entities", "")).split(",")
     # 옛 노트에는 갈린 표기가 남아 있다. 여기서 맞추지 않으면 `next.js` 노트가 nextjs.md 대신 새 페이지를 만든다
@@ -233,7 +234,7 @@ def set_status(path, new):
     txt = open(path, encoding="utf-8").read()
     txt2, n = re.subn(r"^status:\s*\S+", f"status: {new}", txt, count=1, flags=re.M)
     if n:
-        open(path, "w", encoding="utf-8").write(txt2)
+        open(path, "w", encoding="utf-8", newline="\n").write(txt2)
     return bool(n)
 
 
@@ -340,7 +341,7 @@ def cited_notes():
         except FileNotFoundError:
             continue
         for x in {c[:-3] if c.endswith(".md") else c for c in CITE_RE.findall(txt)} & stems:
-            out.setdefault(x, set()).add(os.path.relpath(p, WIKI))
+            out.setdefault(x, set()).add(oscompat.rel(p, WIKI))
     return out
 
 
@@ -398,7 +399,7 @@ def fill_area(note, cites):
     got = area.decide(lines, note["_stem"], {note["_stem"]: [owner.get(n, n) for n in names]}, {})[0]
     if got:
         note["_area"] = f"area: {got}\n"
-        with open(note["_path"], "w", encoding="utf-8") as f:
+        with open(note["_path"], "w", encoding="utf-8", newline="\n") as f:
             f.write("---\n" + note["_area"] + text[4:])
 
 
@@ -407,7 +408,7 @@ def drop_area(note):
     if note.get("_area"):
         with open(note["_path"], encoding="utf-8") as f:
             text = f.read()
-        with open(note["_path"], "w", encoding="utf-8") as f:
+        with open(note["_path"], "w", encoding="utf-8", newline="\n") as f:
             f.write(text.replace(note["_area"], "", 1))
 
 
@@ -502,8 +503,8 @@ def note_head(n):
 def run_headless(prompt, model, timeout):
     """헤드리스 claude. 프롬프트는 stdin, 결과는 json 으로 받아 비용·소요를 로그에 남긴다."""
     env = dict(os.environ, WIKI_AUTOCAPTURE="1")
-    cmd = ["claude", "-p", "--model", model, "--effort", EFFORT, *HEADLESS_LIMITS, "--output-format", "json"]
-    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True,
+    cmd = [oscompat.claude(), "-p", "--model", model, "--effort", EFFORT, *HEADLESS_LIMITS, "--output-format", "json"]
+    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8",
                        cwd=WIKI, env=env, timeout=timeout)
     meta = {"exit": r.returncode}
     try:
@@ -526,7 +527,7 @@ def run_headless(prompt, model, timeout):
 
 def git(*args, check=False):
     # 이름에 든 `[1]`·`*` 를 무늬로 읽으면 이번 실행과 무관한 파일까지 커밋하거나 되돌린다
-    r = subprocess.run(["git", "--literal-pathspecs", *args], cwd=WIKI, capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["git", "--literal-pathspecs", *args], cwd=WIKI, capture_output=True, text=True, encoding="utf-8", timeout=60)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} 실패: {r.stderr.strip()[:300]}")
     return r
@@ -549,7 +550,7 @@ def staged_files():
 
 def run_script(name, *args, timeout=120):
     r = subprocess.run([sys.executable or "python3", os.path.join(SCRIPTS, name), *args],
-                       cwd=WIKI, capture_output=True, text=True, timeout=timeout)
+                       cwd=WIKI, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
     return r.returncode, (r.stdout + r.stderr)[-1500:]
 
 

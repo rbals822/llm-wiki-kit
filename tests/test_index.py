@@ -65,7 +65,7 @@ class Wiki:
                   "wiki/topics", "wiki/sources", "wiki/conflicts"):
             os.makedirs(os.path.join(self.root, d))
         # 빌더는 자기 윗폴더에 raw/inbox 가 있으면 그곳을 위키로 본다. 사본을 돌리므로 진짜 위키에 닿지 않는다
-        for name in ("recall_text.py", "note_schema.py", "kit_paths.py"):
+        for name in ("recall_text.py", "note_schema.py", "kit_paths.py", "oscompat.py"):
             shutil.copy(os.path.join(ROOT, "scripts", name), os.path.join(self.root, "scripts"))
         self.builder = os.path.join(self.root, "scripts", "build-triggers.py")
         shutil.copy(BUILDER, self.builder)

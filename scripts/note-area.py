@@ -22,6 +22,7 @@ import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_paths import WIKI  # noqa: E402
+import oscompat  # noqa: E402
 INBOX = os.path.join(WIKI, "raw", "inbox")
 
 # 분야 → 그 분야로 보는 엔티티. 노트의 entities 표기 그대로 적는다(갈린 표기도 함께)
@@ -190,10 +191,10 @@ def main():
                 tmp = p + ".tmp"
                 with open(tmp, "w", encoding="utf-8", newline="") as f:
                     f.write("---\n" + "\n".join(add + lines) + "\n---\n" + body)
-                os.replace(tmp, p)
+                oscompat.replace(tmp, p)
     for path, rows in ((a.left, left), (a.dump, dump)):
         if path:
-            with open(path, "w", encoding="utf-8") as f:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.writelines("\t".join(str(x) for x in r) + "\n" for r in rows)
     print("근거", dict(how))
     print("분야", areas.most_common())

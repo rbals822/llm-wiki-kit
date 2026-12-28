@@ -28,7 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.environ.get("WIKI_SCRIPTS") or os.path.join(ROOT, "scripts")
 FILES = ("canonicalize.py", "nightly.sh", "nightly-prompt.md", "build-triggers.py", "recall_text.py", "wiki-lint.py",
          "ingest-plan.py", "nightly-stats.py", "note_schema.py", "note_similar.py", "note-area.py",
-         "claim-guard.py", "night-read.py", "draft-promote.py", "kit_paths.py", "privacy.py")
+         "claim-guard.py", "night-read.py", "draft-promote.py", "kit_paths.py", "oscompat.py", "privacy.py")
 HEADLESS_SEC = 60        # 이 안에 안 끝나면 시나리오가 걸린 것이다
 
 NOTE = """---

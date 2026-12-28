@@ -1,6 +1,6 @@
 {
   "name": "llm-wiki",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "대화에서 배운 것을 내 PC 의 개인 위키에 자동으로 쌓고, 일하는 동안 필요할 때마다 찾아 쓰게 한다",
   "author": {
     "name": "rbals822"

@@ -23,6 +23,7 @@ import time
 sys.dont_write_bytecode = True      # 플러그인 폴더에 .pyc 를 남기지 않는다
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import kit_paths  # noqa: E402
+import oscompat  # noqa: E402
 from kit_paths import INBOX  # noqa: E402
 
 STATE_DIR = os.path.join(INBOX, ".recall-state")
@@ -59,16 +60,13 @@ def peek(path):
 
 def update(path, change):
     """상태를 잠근 채 change(상태) 를 부르고, 참을 돌려주면 저장까지 끝난 뒤 그 값을 준다. 잠그거나 저장하지 못하면 None."""
-    import fcntl
     os.makedirs(STATE_DIR, exist_ok=True)
-    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | oscompat.BINARY, 0o644)
     try:
         for _ in range(LOCK_TRIES):
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if oscompat.try_lock(fd):
                 break
-            except OSError:
-                time.sleep(0.02)
+            time.sleep(0.02)
         else:
             return None
         raw = os.read(fd, 1 << 20)
@@ -76,13 +74,14 @@ def update(path, change):
         got = change(st)
         if got:
             data = json.dumps(st, ensure_ascii=False).encode("utf-8")
-            os.pwrite(fd, data, 0)              # 먼저 쓰고 자른다. 도중에 죽어도 빈 파일(=새 세션)로 보이지 않는다
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.write(fd, data)                  # 먼저 쓰고 자른다. 도중에 죽어도 빈 파일(=새 세션)로 보이지 않는다
             os.ftruncate(fd, len(data))
             if not raw:
                 clean()
         return got
     finally:
-        os.close(fd)
+        oscompat.unlock_close(fd)
 
 
 def clean():
@@ -103,7 +102,7 @@ def clean():
 def log(payload, msg):
     """소환 기록에 한 줄. 형식은 다른 스크립트가 읽는다: `[시각] <종류> | <내용> | sid=<앞 8자>`"""
     try:
-        with open(RECALL_LOG, "a", encoding="utf-8") as f:
+        with open(RECALL_LOG, "a", encoding="utf-8", newline="\n") as f:
             f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg} | sid={str(payload.get('session_id'))[:8]}\n")
     except OSError:
         pass
@@ -172,7 +171,7 @@ def on_tool(payload):
     if not path:
         return None
     st = peek(path)
-    cmd = str((payload.get("tool_input") or {}).get("command") or "") if tool == "Bash" else ""
+    cmd = str((payload.get("tool_input") or {}).get("command") or "") if tool in ("Bash", "PowerShell") else ""
     if FIND_CMD.search(cmd):
         if not st.get("found"):
             update(path, lambda s: s.update(found=True) or True)

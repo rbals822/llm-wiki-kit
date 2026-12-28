@@ -17,11 +17,14 @@ KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 sys.path.append(os.path.join(KIT, "scripts"))
 import kit_paths  # noqa: E402
+import oscompat  # noqa: E402
 
 
 def refresh_link():
     """설정 폴더의 kit 링크를 지금 플러그인 폴더로 맞춘다. 업데이트하면 플러그인 폴더의 경로가 바뀐다."""
     link = kit_paths.KIT_LINK
+    if oscompat.WINDOWS:
+        return                  # 야간 예약이 없어 쓰는 곳이 없고, 링크를 만들 권한도 보통 없다
     if os.path.islink(link) and os.readlink(link) == KIT:
         return
     if os.path.exists(link) and not os.path.islink(link):
@@ -29,7 +32,7 @@ def refresh_link():
     os.makedirs(os.path.dirname(link), exist_ok=True)
     tmp = f"{link}.tmp{os.getpid()}"
     os.symlink(KIT, tmp)
-    os.replace(tmp, link)
+    oscompat.replace(tmp, link)
 
 
 def first_today():
@@ -42,7 +45,7 @@ def first_today():
     except OSError:
         pass
     os.makedirs(kit_paths.CONFIG_DIR, exist_ok=True)
-    with open(mark, "w", encoding="utf-8") as f:
+    with open(mark, "w", encoding="utf-8", newline="\n") as f:
         f.write(today)
     return True
 
@@ -65,7 +68,7 @@ def main():
     if kit_paths.excluded(payload.get("cwd")):
         return
     with open(os.path.join(KIT, "rules.md"), encoding="utf-8") as f:
-        text = f.read().replace("{WIKI}", kit_paths.WIKI).replace("`wiki find", f"`{kit_paths.wiki_cmd()} find")
+        text = f.read().replace("{WIKI}", oscompat.slash(kit_paths.WIKI)).replace("`wiki find", f"`{kit_paths.wiki_cmd()} find")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}, ensure_ascii=False))
 
 

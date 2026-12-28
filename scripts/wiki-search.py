@@ -34,6 +34,7 @@ if HERE not in sys.path:
 import note_schema  # noqa: E402
 import recall_text  # noqa: E402
 from kit_paths import WIKI as ROOT  # noqa: E402
+import oscompat  # noqa: E402
 
 LOG = os.path.join(ROOT, "raw", "inbox", ".search.log")
 PAGE_DIRS = ("entities", "concepts", "topics", "sources", "conflicts")
@@ -130,7 +131,7 @@ def read_file(bt, path, sub):
 
 
 def cache_path():
-    return os.path.join(tempfile.gettempdir(), f"llm-wiki-search-{os.getuid()}-{hashlib.sha1(ROOT.encode()).hexdigest()[:10]}.json")
+    return os.path.join(tempfile.gettempdir(), f"llm-wiki-search-{oscompat.user_id()}-{hashlib.sha1(ROOT.encode()).hexdigest()[:10]}.json")
 
 
 def load_records():
@@ -151,7 +152,7 @@ def load_records():
     folders.update((sub, os.path.join(ROOT, "wiki", sub)) for sub in PAGE_DIRS)
     for sub, folder in folders.items():
         for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.md"))):
-            rel = os.path.relpath(path, ROOT)
+            rel = oscompat.rel(path, ROOT)
             try:
                 st = os.stat(path)
                 stamp = [st.st_mtime_ns, st.st_size]
@@ -165,9 +166,9 @@ def load_records():
     if changed or len(files) != len(old):
         try:
             tmp = f"{cache_path()}.{os.getpid()}"
-            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8", newline="\n") as f:
                 json.dump({"rules": rules, "files": files}, f, ensure_ascii=False, separators=(",", ":"))
-            os.replace(tmp, cache_path())
+            oscompat.replace(tmp, cache_path())
         except OSError:
             pass
     return {rel: rec for rel, (_, rec) in files.items() if rec}
@@ -291,7 +292,7 @@ def render(queries, results):
     if not results:
         return (f"위키에 없음. 찾은 말: {said}\n말을 바꿔 한 번 더 찾는다(증상, 원인, 제품 이름, 영어 표현). "
                 "그래도 없으면 없다고 밝히고 공식 문서를 보거나 작게 시험해 본다.")
-    head = f"위키 {len(results)}건. 경로는 {ROOT} 기준이고 `#` 앞이 파일이다. 과거 기록이니 1~3건을 열어 맞는지 보고 쓴다."
+    head = f"위키 {len(results)}건. 경로는 {oscompat.slash(ROOT)} 기준이고 `#` 앞이 파일이다. 과거 기록이니 1~3건을 열어 맞는지 보고 쓴다."
     if not any(map(is_strong, results)):
         head = f"확실히 맞는 것은 없다. 찾은 말: {said}\n낱말만 일부 겹쳤거나 확인 안 된 후보다. 맞는 것이 없으면 말을 바꿔 한 번 더 찾는다.\n" + head
     text = ""
@@ -312,7 +313,7 @@ def write_log(queries, results):
     try:
         said = SECRET.sub("<가림>", re.sub(r"\s+", " ", " / ".join(queries)).replace("|", "¦"))[:QUERY_LOG_MAX]
         sid = re.sub(r"[^0-9A-Za-z._-]", "-", os.environ.get("CLAUDE_CODE_SESSION_ID", ""))[:8] or "-"
-        with open(LOG, "a", encoding="utf-8") as f:
+        with open(LOG, "a", encoding="utf-8", newline="\n") as f:
             f.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] 검색 | sid={sid} | 말={len(queries)} 결과={len(results)} "
                     f"강함={sum(map(is_strong, results))} 후보={sum(it['draft'] for it, _ in results)} | {', '.join(it['path'] for it, _ in results) or '-'} | {said}\n")
     except (OSError, UnicodeError):

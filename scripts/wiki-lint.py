@@ -23,6 +23,7 @@ import os, re, glob, json, sys, collections, subprocess
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_paths import INBOX, WIKI  # noqa: E402
+import oscompat  # noqa: E402
 TRIGGERS = os.path.join(WIKI, "wiki", "_generated", "triggers.json")
 REQ = ("captured", "domain", "status", "origin", "dedup_key", "project", "entities")
 PAGE_MAX_CHARS, PAGE_MAX_CLAIMS = 25_000, 40      # 이보다 큰 제품 페이지는 하위 페이지로 나눈다
@@ -178,7 +179,7 @@ def claims_outside_units(paths=None, inbox_stems=None, bt=None):
             if cites & inbox_stems:          # 실재 노트만 — 날짜형 다른 문자열 오탐 차단
                 n += 1
         if n:
-            per.append((os.path.relpath(path, WIKI) if path.startswith(WIKI) else path, n, n_units > 0))
+            per.append((oscompat.rel(path, WIKI) if path.startswith(WIKI) else path, n, n_units > 0))
 
     hub = [x for x in per if x[2]]
     zero = [x for x in per if not x[2]]
@@ -263,7 +264,7 @@ def main(strict=False):
     for sub in PAGE_DIRS:
         for p in glob.glob(os.path.join(WIKI, "wiki", sub, "*.md")):
             stem = os.path.basename(p)[:-3]
-            pages[stem] = os.path.relpath(p, WIKI)
+            pages[stem] = oscompat.rel(p, WIKI)
             bodies[stem] = open(p, encoding="utf-8").read()
             masked[stem] = mask_code(bodies[stem])
 
